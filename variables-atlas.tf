@@ -7,16 +7,16 @@
 #     Distributed Under Apache v2.0 License
 #
 
-# project_id: "" # (Optional) The MongoDB Atlas project ID. Mutually exclusive with project_name. Default: ""
+# project_id: "" # (Optional) Atlas project ID. Takes precedence over project_name. Default: "".
 variable "project_id" {
-  description = "(Optional) The ID of the project where the peering connection will be created. Mutually exclusive with project_name."
+  description = "Atlas project ID for the peering connection. Takes precedence over project_name; provide one of them."
   type        = string
   default     = ""
 }
 
-# project_name: "" # (Optional) The MongoDB Atlas project name. Mutually exclusive with project_id. Default: ""
+# project_name: "" # (Optional) A nonempty name triggers lookup even if project_id is set. Supply only one selector.
 variable "project_name" {
-  description = "(Optional) The name of the project where the peering connection will be created. Mutually exclusive with project_id."
+  description = "Atlas project name used for the peering connection when project_id is empty."
   type        = string
   default     = ""
 }
@@ -30,7 +30,7 @@ variable "atlas_container_id" {
 ## settings:
 #   enable_vpc_dns_resolution: true     # (Optional) Allow DNS resolution across the peering connection. Default: true
 #   enable_vpc_route_tables: false      # (Optional) Add Atlas CIDR routes to the VPC route tables. Default: false
-#   enable_mongo_ip_access_list: false  # (Optional) Add the VPC CIDR to the Atlas project IP access list. Default: false
+#   enable_mongo_ip_access_list: false  # Required key (no fallback). If true, add the actual VPC CIDR to the Atlas project IP access list.
 variable "settings" {
   description = "(Optional) Behaviour settings for the peering module. Controls DNS resolution, route table updates, and Atlas IP access list."
   type        = any

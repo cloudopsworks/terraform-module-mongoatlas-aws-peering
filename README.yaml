@@ -1,3 +1,12 @@
+##
+# (c) 2021-2026
+#     Cloud Ops Works LLC - https://cloudops.works/
+#     Find us on:
+#       GitHub: https://github.com/cloudopsworks
+#       WebSite: https://cloudops.works
+#     Distributed Under Apache v2.0 License
+#
+
 name: Terraform MongoDB Atlas AWS Peering Module
 #logo: logo/logo.jpg
 
@@ -19,104 +28,90 @@ copyrights:
 github_repo: cloudopsworks/terraform-module-mongoatlas-aws-peering
 
 description: |-
-  This Terraform module creates and manages VPC peering connections between AWS and MongoDB Atlas.
-  It provisions the MongoDB Atlas network peering resource, accepts the AWS-side peering connection,
-  and optionally configures DNS resolution, route table entries, and the Atlas project IP access list.
-  The module integrates with the CloudOps Works Terragrunt hierarchy for org, environment, region,
-  and spoke context.
+  Peers an AWS VPC with a MongoDB Atlas network container.
 
 introduction: |-
-  ## Overview
+  Creates the Atlas peering connection, accepts it in AWS, and configures the accepter's DNS-resolution setting. Route-table entries and Atlas allow-list entries are optional.
 
-  The **terraform-module-mongoatlas-aws-peering** module establishes private network connectivity
-  between an AWS VPC and a MongoDB Atlas cluster by:
-
-  - Creating a `mongodbatlas_network_peering` resource in the specified Atlas project and container.
-  - Accepting the corresponding `aws_vpc_peering_connection_accepter` on the AWS side.
-  - Optionally enabling cross-VPC DNS resolution via `aws_vpc_peering_connection_options`.
-  - Optionally adding Atlas CIDR routes to selected VPC route tables (`aws_route`).
-  - Optionally registering the VPC CIDR in the Atlas project IP access list.
-
-  ### Requirements
-
-  | Name | Version |
-  |------|---------|
-  | terraform | >= 1.3 |
-  | hashicorp/aws | ~> 6.35 |
-  | mongodb/mongodbatlas | ~> 2.1 |
-
-  ### Providers
-
-  | Name | Source |
-  |------|--------|
-  | aws | hashicorp/aws |
-  | mongodbatlas | mongodb/mongodbatlas |
-
-# How to use this project
 usage: |-
-  ## Terragrunt Scaffolding (Recommended)
-
-  Use `terragrunt scaffold` to bootstrap a new deployment directory with pre-populated
-  `terragrunt.hcl` and `inputs.yaml` files.
+  From the infrastructure repository, create the unit under its environment,
+  region, and spoke. Set `release_tag` to a published module release.
 
   ```sh
-  # 1. Create and enter the target deployment directory
-  mkdir -p <environment>/<region>/<spoke>/mongoatlas-aws-peering
-  cd <environment>/<region>/<spoke>/mongoatlas-aws-peering
-
-  # 2. Scaffold the module (do NOT use --working-dir)
-  terragrunt scaffold github.com/cloudopsworks/terraform-module-mongoatlas-aws-peering
-
-  # 3. Edit inputs.yaml with deployment-specific values
-  vi inputs.yaml
-
-  # 4. Apply
-  terragrunt apply
+  release_tag=vX.Y.Z
+  mkdir -p prod/us-east-1/app/aws-peering
+  cd prod/us-east-1/app/aws-peering
+  terragrunt scaffold "github.com/cloudopsworks/terraform-module-mongoatlas-aws-peering?ref=${release_tag}" --root-file-name root.hcl
   ```
 
-  ### Generated `inputs.yaml`
+  This example assumes your shared root is named `root.hcl`; use the filename
+  from your own layout. The scaffold reads organization settings from
+  `env-inputs.yaml`, spoke settings from `spoke-inputs.yaml`, and Atlas
+  provider settings under `mongodb_atlas.secrets` in `global-inputs.yaml`.
+  The generated Atlas provider retrieves the credentials from AWS Secrets
+  Manager using the configured role, even for non-AWS deployments. Before
+  planning, provide the hierarchy's input and tag files, export the AWS
+  session credentials used to assume that role, and configure any credentials
+  needed by the deployment's cloud provider. Do not commit credential values.
 
-  After scaffolding, edit `inputs.yaml` with your deployment values:
+  Provide an Atlas project, an AWS Atlas network container, and a VPC. The default scaffold reads `project_id`, `network_container_id`, and VPC outputs from dependencies. When the VPC dependency is enabled, it must expose the selected output—`database_route_table_ids`, `private_route_table_ids`, or `intra_route_table_ids`—even if this module does not manage any routes. For a VPC module without that output, disable the dependency and supply the `vpc` object directly.
+
+  Generated `inputs.yaml` (replace placeholders and uncomment only the
+  options you intend to set):
 
   ```yaml
-  # Module configuration — MongoDB Atlas AWS VPC Peering
+  ##
+  # (c) 2021-2026
+  #     Cloud Ops Works LLC - https://cloudops.works/
+  #     Find us on:
+  #       GitHub: https://github.com/cloudopsworks
+  #       WebSite: https://cloudops.works
+  #     Distributed Under Apache v2.0 License
+  #
 
-  # atlas_container_id: "container-id"  # (Required) The ID of the MongoDB Atlas network container to peer with.
-  atlas_container_id: ""
+  ## Module inputs
+  # This file supplies the unit-specific values used by terragrunt.hcl.
+  # Terragrunt injects is_hub, org, spoke_def and extra_tags separately.
+  # Uncomment only the settings you need.
+  # Keep Atlas credentials out of this file. The generated Atlas provider reads the AWS Secrets Manager configuration
+  # from mongodb_atlas.secrets in global-inputs.yaml and uses the ambient AWS credentials to access it.
+  # Optional project, atlas_container and vpc dependencies supply project_id, atlas_container_id and vpc.
+  # When the VPC dependency is enabled, it must export the selected subnet tier's route table IDs even if route updates are disabled.
+  #
 
-  # project_id: ""       # (Optional) The MongoDB Atlas project ID. Provide this OR project_name, not both. Default: ""
-  project_id: ""
+  atlas_container_id: ""  # Atlas network container ID when the dependency is disabled.
+  project_id: ""  # Project ID takes precedence over project_name; default: "".
+  project_name: ""  # A nonempty name triggers lookup even if project_id is set. Supply only one selector.
 
-  # project_name: ""     # (Optional) The MongoDB Atlas project name. Provide this OR project_id, not both. Default: ""
-  project_name: ""
-
-  # vpc:                             # (Required) AWS VPC details for the peering connection.
-  #   vpc_id: "vpc-12345678"         # (Required) The ID of the AWS VPC.
-  #   region: "us-east-1"            # (Required) The AWS region of the VPC (e.g. us-east-1, eu-west-1).
-  #   cidr_block: "10.0.0.0/16"     # (Required) The CIDR block of the AWS VPC.
-  #   route_table_ids: []            # (Optional) Route table IDs to update when enable_vpc_route_tables is true.
+  ## Fill in these VPC settings if the vpc dependency is disabled.
+  #
   vpc:
-    vpc_id: "vpc-12345678"
-    region: "us-east-1"
-    cidr_block: "10.0.0.0/16"
-    route_table_ids: []
+    vpc_id: ""
+    region: "us-east-1"  # AWS region (e.g. us-east-1).
+    cidr_block: ""  # Required in manual mode: use the actual VPC CIDR, never 0.0.0.0/0. Enabling the Atlas allow list adds this CIDR.
+    route_table_ids: []  # Route tables to update when enable_vpc_route_tables is true.
 
-  # settings:                              # (Optional) Behaviour settings for the peering module.
-  #   enable_vpc_dns_resolution: true      # (Optional) Allow DNS resolution across the peering connection. Default: true
-  #   enable_vpc_route_tables: false       # (Optional) Add Atlas CIDR routes to the VPC route tables. Default: false
-  #   enable_mongo_ip_access_list: false   # (Optional) Add the VPC CIDR to the Atlas project IP access list. Default: false
+  ## Peering settings.
+  #
   settings:
     enable_vpc_dns_resolution: true
     enable_vpc_route_tables: false
-    enable_mongo_ip_access_list: false
+    enable_mongo_ip_access_list: false  # Keep this key present; the module does not supply a fallback.
   ```
 
-  ### Generated `terragrunt.hcl`
-
-  The scaffold command generates a `terragrunt.hcl` that loads `inputs.yaml` as `local.local_vars`
-  and wires it into the `inputs` block:
+  Generated `terragrunt.hcl` for the default dependency choices
+  (with the module URL pointing to the chosen release):
 
   ```hcl
+  ##
+  # (c) 2021-2026
+  #     Cloud Ops Works LLC - https://cloudops.works/
+  #     Find us on:
+  #       GitHub: https://github.com/cloudopsworks
+  #       WebSite: https://cloudops.works
+  #     Distributed Under Apache v2.0 License
+  #
+
   locals {
     local_vars  = yamldecode(file("./inputs.yaml"))
     spoke_vars  = yamldecode(file(find_in_parent_folders("spoke-inputs.yaml")))
@@ -143,37 +138,92 @@ usage: |-
     path = find_in_parent_folders("root.hcl")
   }
 
+  generate "provider-mongoatlas" {
+    path      = "provider-mongoatlas.g.tf"
+    if_exists = "overwrite_terragrunt"
+    contents  = <<EOF
+  ##
+  # (c) 2021-2026
+  #     Cloud Ops Works LLC - https://cloudops.works/
+  #     Find us on:
+  #       GitHub: https://github.com/cloudopsworks
+  #       WebSite: https://cloudops.works
+  #     Distributed Under Apache v2.0 License
+  #
+
+  provider "mongodbatlas" {
+    assume_role {
+      role_arn     = "${local.global_vars.mongodb_atlas.secrets.sts_role_arn}"
+    }
+    aws_access_key_id     = "${get_env("AWS_ACCESS_KEY_ID", "")}"
+    aws_secret_access_key = "${get_env("AWS_SECRET_ACCESS_KEY", "")}"
+    aws_session_token     = "${get_env("AWS_SESSION_TOKEN", "")}"
+    secret_name           = "${local.global_vars.mongodb_atlas.secrets.name}"
+    region                = "${local.global_vars.mongodb_atlas.secrets.region}"
+    sts_endpoint          = "${local.global_vars.mongodb_atlas.secrets.sts_endpoint}"
+  }
+  EOF
+  }
+
   dependency "atlascontainer" {
-    config_path = "../atlas-container"
+    config_path = "../network-container"
+    #skip_outputs = true
+    # Configure mock outputs for the `validate` command that are returned when there are no outputs available (e.g the
+    # module hasn't been applied yet.
     mock_outputs_allowed_terraform_commands = ["validate", "destroy"]
     mock_outputs = {
-      network_container_id = "7834759375uigig"
+      network_container_id         = "7834759375uigig"
+      network_container_aws_region = "us-east-1"
+      network_container_aws_vpc_id = "vpc-12345678901234"
     }
   }
 
+
   dependency "project" {
     config_path = "../project"
+    # Configure mock outputs for the `validate` command that are returned when there are no outputs available (e.g the
+    # module hasn't been applied yet.
     mock_outputs_allowed_terraform_commands = ["validate", "destroy"]
     mock_outputs = {
       project_id = "8403958hjhhhtur"
     }
   }
 
+
   dependency "vpc" {
     config_path = "../vpc"
+    #skip_outputs = true
+    # Configure mock outputs for the `validate` command that are returned when there are no outputs available (e.g the
+    # module hasn't been applied yet.
     mock_outputs_allowed_terraform_commands = ["validate", "destroy"]
     mock_outputs = {
-      vpc_id         = "vpc-12345678901234"
-      vpc_cidr_block = "10.0.0.0/16"
+      database_subnet_group      = "vpc-network-hub-aaaa-000-usea1"
+      database_subnet_group_name = "database_subnet_group_name"
       database_subnets = [
         "subnet-abcdef123456789",
         "subnet-abcdef123456781",
+        "subnet-abcdef123456782",
       ]
+      private_subnets = [
+        "subnet-01234567890123456",
+        "subnet-01234567890123457",
+        "subnet-01234567890123458",
+      ]
+      intra_subnets = [
+        "subnet-01234567890123456",
+        "subnet-01234567890123457",
+        "subnet-01234567890123458",
+      ]
+      vpc_id                   = "vpc-12345678901234"
+      vpc_cidr_block           = "1.0.0.0/8"
+      database_route_table_ids = ["rtb-01234567890123451"]
+      private_route_table_ids  = ["rtb-01234567890123452"]
+      intra_route_table_ids    = ["rtb-01234567890123453"]
     }
   }
 
   terraform {
-    source = "github.com/cloudopsworks/terraform-module-mongoatlas-aws-peering//?ref=v1.0.7"
+    source = "github.com/cloudopsworks/terraform-module-mongoatlas-aws-peering?ref=vX.Y.Z"
   }
 
   inputs = {
@@ -182,67 +232,31 @@ usage: |-
     spoke_def          = local.spoke_vars.spoke
     atlas_container_id = dependency.atlascontainer.outputs.network_container_id
     project_id         = dependency.project.outputs.project_id
+    project_name       = try(local.local_vars.project_name, "")
+    settings           = try(local.local_vars.settings, {})
     vpc = {
       vpc_id          = dependency.vpc.outputs.vpc_id
       region          = local.region_vars.region
       cidr_block      = dependency.vpc.outputs.vpc_cidr_block
-      route_table_ids = []
+      route_table_ids = dependency.vpc.outputs.database_route_table_ids
     }
-    settings   = try(local.local_vars.settings, {})
     extra_tags = local.tags
   }
   ```
 
-# Example usage
 examples: |-
-  ### Minimal example — VPC peering with DNS resolution only
+  Set `settings.enable_vpc_route_tables` to manage routes to the Atlas CIDR. Explicitly set `settings.enable_mongo_ip_access_list` to choose whether the VPC CIDR is allowed in Atlas. Check `mongodbatlas_peering_cidr_block` and `vpc_peering_accepter_status` after deployment.
 
-  ```yaml
-  # inputs.yaml
-  atlas_container_id: "5e7e2b3e2cf09a2f9e4d5c1a"
-  project_id: "5e7e2b3e2cf09a2f9e4d5c1b"
-  vpc:
-    vpc_id: "vpc-0abc123456789def0"
-    region: "us-east-1"
-    cidr_block: "10.10.0.0/16"
-    route_table_ids: []
-  settings:
-    enable_vpc_dns_resolution: true
-    enable_vpc_route_tables: false
-    enable_mongo_ip_access_list: false
-  ```
-
-  ### Full example — VPC peering with route tables and IP access list
-
-  ```yaml
-  # inputs.yaml
-  atlas_container_id: "5e7e2b3e2cf09a2f9e4d5c1a"
-  project_name: "my-atlas-project"
-  vpc:
-    vpc_id: "vpc-0abc123456789def0"
-    region: "eu-west-1"
-    cidr_block: "10.20.0.0/16"
-    route_table_ids:
-      - "rtb-0a1b2c3d4e5f67890"
-      - "rtb-0a1b2c3d4e5f67891"
-  settings:
-    enable_vpc_dns_resolution: true
-    enable_vpc_route_tables: true
-    enable_mongo_ip_access_list: true
-  ```
-
-# How to get started quickly
 quickstart: |-
-  ```sh
-  mkdir -p prod/us-east-1/spoke-001/mongoatlas-aws-peering
-  cd prod/us-east-1/spoke-001/mongoatlas-aws-peering
-  terragrunt scaffold github.com/cloudopsworks/terraform-module-mongoatlas-aws-peering
-  vi inputs.yaml   # fill in atlas_container_id, vpc details
-  terragrunt apply
-  ```
+  1. Check the Requirements section for supported versions.
+  2. Edit `inputs.yaml` and review the generated dependency paths in `terragrunt.hcl`.
+  3. Run `terragrunt plan` and review the changes before running `terragrunt apply`.
+
+  For module maintenance, use `tronador project fmt`, `tronador project lint`,
+  and `tronador readme build`. See the [legacy Make targets](docs/targets.md)
+  only when maintaining an older workflow.
 
 include:
-  - "docs/targets.md"
   - "docs/terraform.md"
 
 contributors:

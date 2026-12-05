@@ -1,3 +1,12 @@
+##
+# (c) 2021-2026
+#     Cloud Ops Works LLC - https://cloudops.works/
+#     Find us on:
+#       GitHub: https://github.com/cloudopsworks
+#       WebSite: https://cloudops.works
+#     Distributed Under Apache v2.0 License
+#
+
 locals {
   local_vars  = yamldecode(file("./inputs.yaml"))
   spoke_vars  = yamldecode(file(find_in_parent_folders("spoke-inputs.yaml")))
@@ -28,6 +37,15 @@ generate "provider-mongoatlas" {
   path      = "provider-mongoatlas.g.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<EOF
+##
+# (c) 2021-2026
+#     Cloud Ops Works LLC - https://cloudops.works/
+#     Find us on:
+#       GitHub: https://github.com/cloudopsworks
+#       WebSite: https://cloudops.works
+#     Distributed Under Apache v2.0 License
+#
+
 provider "mongodbatlas" {
   assume_role {
     role_arn     = "${local.global_vars.mongodb_atlas.secrets.sts_role_arn}"
@@ -92,7 +110,10 @@ dependency "vpc" {
       "subnet-01234567890123458",
     ]
     vpc_id                      = "vpc-12345678901234"
-    vpc_cidr_block = "1.0.0.0/8"
+    vpc_cidr_block           = "1.0.0.0/8"
+    database_route_table_ids = ["rtb-01234567890123451"]
+    private_route_table_ids  = ["rtb-01234567890123452"]
+    intra_route_table_ids    = ["rtb-01234567890123453"]
   }
 }
 {{ end }}

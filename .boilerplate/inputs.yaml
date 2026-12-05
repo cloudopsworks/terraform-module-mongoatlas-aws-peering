@@ -1,30 +1,37 @@
-# Module configuration — MongoDB Atlas AWS VPC Peering
+##
+# (c) 2021-2026
+#     Cloud Ops Works LLC - https://cloudops.works/
+#     Find us on:
+#       GitHub: https://github.com/cloudopsworks
+#       WebSite: https://cloudops.works
+#     Distributed Under Apache v2.0 License
+#
 
-# atlas_container_id: "container-id"  # (Required) The ID of the MongoDB Atlas network container to peer with.
-atlas_container_id: ""
+## Module inputs
+# This file supplies the unit-specific values used by terragrunt.hcl.
+# Terragrunt injects is_hub, org, spoke_def and extra_tags separately.
+# Uncomment only the settings you need.
+# Keep Atlas credentials out of this file. The generated Atlas provider reads the AWS Secrets Manager configuration
+# from mongodb_atlas.secrets in global-inputs.yaml and uses the ambient AWS credentials to access it.
+# Optional project, atlas_container and vpc dependencies supply project_id, atlas_container_id and vpc.
+# When the VPC dependency is enabled, it must export the selected subnet tier's route table IDs even if route updates are disabled.
+#
 
-# project_id: ""       # (Optional) The MongoDB Atlas project ID. Provide this OR project_name, not both. Default: ""
-project_id: ""
+atlas_container_id: ""  # Atlas network container ID when the dependency is disabled.
+project_id: ""  # Project ID takes precedence over project_name; default: "".
+project_name: ""  # A nonempty name triggers lookup even if project_id is set. Supply only one selector.
 
-# project_name: ""     # (Optional) The MongoDB Atlas project name. Provide this OR project_id, not both. Default: ""
-project_name: ""
-
-# vpc:                             # (Required) AWS VPC details for the peering connection.
-#   vpc_id: "vpc-12345678"         # (Required) The ID of the AWS VPC.
-#   region: "us-east-1"            # (Required) The AWS region of the VPC (e.g. us-east-1, eu-west-1).
-#   cidr_block: "10.0.0.0/16"     # (Required) The CIDR block of the AWS VPC.
-#   route_table_ids: []            # (Optional) Route table IDs to update when enable_vpc_route_tables is true.
+## Fill in these VPC settings if the vpc dependency is disabled.
+#
 vpc:
   vpc_id: ""
-  region: "us-east-1"
-  cidr_block: "0.0.0.0/0"
-  route_table_ids: []
+  region: "us-east-1"  # AWS region (e.g. us-east-1).
+  cidr_block: ""  # Required in manual mode: use the actual VPC CIDR, never 0.0.0.0/0. Enabling the Atlas allow list adds this CIDR.
+  route_table_ids: []  # Route tables to update when enable_vpc_route_tables is true.
 
-# settings:                              # (Optional) Behaviour settings for the peering module.
-#   enable_vpc_dns_resolution: true      # (Optional) Allow DNS resolution across the peering connection. Default: true
-#   enable_vpc_route_tables: false       # (Optional) Add Atlas CIDR routes to the VPC route tables. Default: false
-#   enable_mongo_ip_access_list: false   # (Optional) Add the VPC CIDR to the Atlas project IP access list. Default: false
+## Peering settings.
+#
 settings:
   enable_vpc_dns_resolution: true
   enable_vpc_route_tables: false
-  enable_mongo_ip_access_list: false
+  enable_mongo_ip_access_list: false  # Keep this key present; the module does not supply a fallback.
