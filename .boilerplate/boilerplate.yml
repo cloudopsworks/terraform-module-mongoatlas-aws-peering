@@ -6,6 +6,7 @@
 #       WebSite: https://cloudops.works
 #     Distributed Under Apache v2.0 License
 #
+
 # Terragrunt Boilerplate Configuration
 variables:
   # Generic Boilerplate Variables Setup
@@ -60,7 +61,7 @@ variables:
     confirm: true
   - name: vpc_subnet_selection
     order: 8
-    description: "VPC Database Subnet dependecy assignment"
+    description: "VPC dependency subnet tier (database, private or intra)"
     type: enum
     default: database
     options:
